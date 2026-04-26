@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ôn Tập Lịch Sử & Địa Lý Lớp 4</title>
+    
+    <!-- Google Fonts: Baloo 2 cho phong cách trẻ em, dễ thương -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS cho Giao diện Responsive -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome cho Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Canvas Confetti cho hiệu ứng pháo giấy -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Baloo 2', cursive;
+            background-color: #f0fdfa; /* Xanh mint siêu nhạt */
+            background-image: radial-gradient(#ccfbf1 2px, transparent 2px);
+            background-size: 30px 30px;
+            color: #334155;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Nút bấm hiệu ứng nảy */
+        .btn-bounce {
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .btn-bounce:active {
+            transform: scale(0.95);
+        }
+        .btn-bounce:hover:not(:disabled) {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        /* 3D Flip Card (Flashcard) */
+        .flashcard-container {
+            perspective: 1000px;
+            width: 100%;
+            height: 350px;
+            max-width: 600px;
+            margin: 0 auto;
+            cursor: pointer;
+        }
+        .flashcard-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            border-radius: 1.5rem;
+        }
+        .flashcard-container.flipped .flashcard-inner {
+            transform: rotateY(180deg);
+        }
+        .flashcard-front, .flashcard-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            border-radius: 1.5rem;
+            border: 4px solid #fff;
+        }
+        .flashcard-front {
+            background-color: #fef08a; /* Vàng nhạt */
+            color: #854d0e;
+        }
+        .flashcard-back {
+            background-color: #bfdbfe; /* Xanh dương nhạt */
+            color: #1e3a8a;
+            transform: rotateY(180deg);
+        }
+
+        /* Hiệu ứng rung nhẹ khi trả lời sai */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+        }
+        .shake-animation {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* Tuỳ chỉnh thanh cuộn */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 sm:p-6">
+
+    <!-- KHUNG ỨNG DỤNG CHÍNH -->
+    <div class="w-full max-w-3xl bg-white/90 backdrop-blur-sm rounded-3xl shadow-xl overflow-hidden border-4 border-teal-100 flex flex-col relative" style="min-h: 80vh;">
+        
+        <!-- MÀN HÌNH BẮT ĐẦU -->
+        <div id="start-screen" class="flex-1 flex flex-col items-center justify-center p-8 text-center">
+            <div class="text-6xl mb-6 animate-bounce">🌍🏰</div>
+            <h1 class="text-4xl md:text-5xl font-extrabold text-teal-600 mb-4 drop-shadow-sm">Thử Thách Lịch Sử & Địa Lý</h1>
+            <p class="text-xl text-slate-600 mb-8 font-medium">Cùng ôn tập lại kiến thức lớp 4 nào!</p>
+            <button onclick="startGame()" class="btn-bounce bg-gradient-to-r from-teal-400 to-emerald-400 text-white text-2xl font-bold py-4 px-12 rounded-full shadow-lg border-b-4 border-emerald-600">
+                <i class="fa-solid fa-play mr-2"></i> BẮT ĐẦU CHƠI
+            </button>
+        </div>
+
+        <!-- MÀN HÌNH GAME (Ẩn ban đầu) -->
+        <div id="game-screen" class="hidden flex-1 flex flex-col">
+            
+            <!-- Header: Tabs & Trạng thái -->
+            <div class="bg-teal-500 p-4 shadow-md z-10 flex flex-col sm:flex-row justify-between items-center gap-4">
+                <!-- Tabs -->
+                <div class="flex space-x-2 bg-teal-600 p-1 rounded-full w-full sm:w-auto">
+                    <button id="tab-quiz" onclick="switchTab('quiz')" class="flex-1 sm:flex-none px-6 py-2 rounded-full font-bold text-sm transition-colors bg-white text-teal-600 shadow-sm">
+                        <i class="fa-solid fa-gamepad mr-1"></i> Làm Bài
+                    </button>
+                    <button id="tab-flashcard" onclick="switchTab('flashcard')" class="flex-1 sm:flex-none px-6 py-2 rounded-full font-bold text-sm transition-colors text-teal-100 hover:text-white">
+                        <i class="fa-solid fa-layer-group mr-1"></i> Thẻ Ghi Nhớ
+                    </button>
+                </div>
+                
+                <!-- Điểm số (Chỉ hiện ở Tab Quiz) -->
+                <div id="score-display" class="bg-white px-4 py-2 rounded-full font-bold text-teal-600 shadow-inner flex items-center border-2 border-teal-200">
+                    <i class="fa-solid fa-star text-yellow-400 mr-2 text-lg"></i>
+                    Điểm: <span id="current-score" class="ml-1 text-xl">0</span>
+                </div>
+            </div>
+
+            <!-- NỘI DUNG LÀM BÀI (QUIZ) -->
+            <div id="quiz-content" class="flex-1 p-6 flex flex-col">
+                <!-- Thanh tiến trình -->
+                <div class="mb-6">
+                    <div class="flex justify-between text-sm font-bold text-slate-500 mb-2">
+                        <span>Câu <span id="question-number">1</span>/<span id="total-questions">0</span></span>
+                        <span id="question-type-label" class="bg-orange-100 text-orange-600 px-3 py-1 rounded-full text-xs uppercase tracking-wide">Trắc nghiệm</span>
+                    </div>
+                    <div class="w-full bg-slate-200 rounded-full h-3">
+                        <div id="progress-bar" class="bg-gradient-to-r from-orange-400 to-yellow-400 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Khu vực câu hỏi -->
+                <div class="flex-1 flex flex-col justify-center">
+                    <h2 id="question-text" class="text-2xl md:text-3xl font-bold text-center text-slate-700 mb-8 leading-tight"></h2>
+                    
+                    <!-- Vùng hiển thị đáp án (được tạo tự động bằng JS) -->
+                    <div id="answers-container" class="grid gap-4 max-w-2xl w-full mx-auto">
+                        <!-- Nút hoặc Ô input sẽ chèn vào đây -->
+                    </div>
+
+                    <!-- Phản hồi (Đúng/Sai) -->
+                    <div id="feedback-container" class="hidden text-center mt-6 p-4 rounded-2xl font-bold text-xl animate-bounce">
+                        <!-- Chứa icon và chữ -->
+                    </div>
+                </div>
+
+                <!-- Nút điều hướng -->
+                <div class="mt-8 text-center h-16">
+                    <button id="next-btn" onclick="nextQuestion()" class="hidden btn-bounce bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-10 rounded-full shadow-md text-lg">
+                        Tiếp theo <i class="fa-solid fa-arrow-right ml-1"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- NỘI DUNG THẺ GHI NHỚ (FLASHCARD) -->
+            <div id="flashcard-content" class="hidden flex-1 p-6 flex flex-col items-center justify-center bg-blue-50/50">
+                <div class="text-center mb-6">
+                    <h2 class="text-2xl font-bold text-blue-800">Lật thẻ để xem đáp án nhé!</h2>
+                    <p class="text-blue-600 font-medium">Thẻ <span id="fc-current">1</span>/<span id="fc-total">5</span></p>
+                </div>
+
+                <!-- Thẻ -->
+                <div class="flashcard-container" onclick="this.classList.toggle('flipped')">
+                    <div class="flashcard-inner">
+                        <div class="flashcard-front">
+                            <i class="fa-regular fa-circle-question text-4xl text-yellow-600 opacity-50 mb-4"></i>
+                            <h3 id="fc-front-text" class="text-xl md:text-2xl font-bold text-center leading-relaxed">Mặt trước</h3>
+                        </div>
+                        <div class="flashcard-back">
+                            <i class="fa-solid fa-lightbulb text-4xl text-blue-400 opacity-50 mb-4"></i>
+                            <h3 id="fc-back-text" class="text-xl md:text-2xl font-bold text-center leading-relaxed">Mặt sau</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Điều hướng thẻ -->
+                <div class="flex gap-4 mt-8">
+                    <button onclick="prevFlashcard()" class="btn-bounce bg-white text-blue-600 border-2 border-blue-200 hover:bg-blue-50 font-bold py-2 px-6 rounded-full">
+                        <i class="fa-solid fa-chevron-left"></i> Thẻ trước
+                    </button>
+                    <button onclick="nextFlashcard()" class="btn-bounce bg-white text-blue-600 border-2 border-blue-200 hover:bg-blue-50 font-bold py-2 px-6 rounded-full">
+                        Thẻ sau <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MÀN HÌNH KẾT QUẢ -->
+        <div id="result-screen" class="hidden flex-1 flex flex-col items-center justify-center p-8 text-center bg-gradient-to-b from-yellow-50 to-orange-50">
+            <div class="text-7xl mb-4 text-yellow-500 animate-bounce">🏆</div>
+            <h1 class="text-4xl md:text-5xl font-extrabold text-orange-500 mb-6 drop-shadow-sm">Tuyệt vời!</h1>
+            
+            <div class="bg-white p-6 rounded-3xl shadow-lg border-4 border-yellow-200 mb-8 max-w-lg w-full">
+                <p class="text-2xl text-slate-700 font-bold mb-2" id="final-message">
+                    Chúc mừng <span class="text-teal-600 text-3xl">Muống</span> đã hoàn thành xuất sắc bài ôn tập!
+                </p>
+                <div class="my-6">
+                    <span class="text-lg text-slate-500 font-medium uppercase tracking-wider">Điểm số của bạn</span>
+                    <div class="text-6xl font-black text-teal-500 mt-2">
+                        <span id="final-score">0</span>/<span id="final-total">0</span>
+                    </div>
+                </div>
+                <p class="text-orange-400 font-medium">Thật đáng tự hào!</p>
+            </div>
+
+            <button onclick="location.reload()" class="btn-bounce bg-teal-500 hover:bg-teal-600 text-white text-xl font-bold py-3 px-8 rounded-full shadow-lg border-b-4 border-teal-700">
+                <i class="fa-solid fa-rotate-right mr-2"></i> Chơi lại từ đầu
+            </button>
+        </div>
+
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // ==========================================
+        // 1. DỮ LIỆU CÂU HỎI (QUYẾT KHÔNG BỎ SÓT)
+        // ==========================================
+        const quizData = [
+            // TRẮC NGHIỆM (14 CÂU)
+            { type: 'mc', q: 'Câu 1: Trong "Cuộc phản công quân Pháp ở kinh thành Huế" quan đại thần Tôn Thất Thuyết đã đưa vị vua nào lên vùng núi Quảng Trị để tiếp tục kháng chiến?', options: ['A. Vua Hàm Nghi', 'B. Vua Bảo Đại', 'C. Vua Minh Mạng', 'D. Vua Khải Định'], ans: 'A. Vua Hàm Nghi' },
+            { type: 'mc', q: 'Câu 2: Di sản văn hóa thế giới đầu tiên của Việt Nam được UNESCO công nhận là:', options: ['A. Phong Nha - Kẻ Bàng', 'B. Cố đô Huế', 'C. Phố cổ Hội An', 'D. Vịnh Hạ Long'], ans: 'B. Cố đô Huế' },
+            { type: 'mc', q: 'Câu 3: Vùng Tây Nguyên có đặc điểm nào sau đây?', options: ['A. Giáp biển, thuận lợi phát triển kinh tế', 'B. Không giáp biển, chủ yếu là cao nguyên', 'C. Có nhiều đồng bằng rộng lớn', 'D. Nằm hoàn toàn ở ven biển'], ans: 'B. Không giáp biển, chủ yếu là cao nguyên' },
+            { type: 'mc', q: 'Câu 4: Kiến trúc Kinh thành Huế có đặc điểm gì?', options: ['A. Kết hợp hài hòa giữa kiến trúc hiện đại và cổ kính', 'B. Kết hợp hài hòa giữa kiến trúc của Pháp và Anh', 'C. Kết hợp hài hòa giữa kiến trúc Pháp và Trung Quốc', 'D. Kết hợp hài hòa giữa kiến trúc phương Đông và phương Tây'], ans: 'D. Kết hợp hài hòa giữa kiến trúc phương Đông và phương Tây' },
+            { type: 'mc', q: 'Câu 5: Cuộc phản công quân Pháp tại kinh thành Huế do ai tổ chức?', options: ['A. Tôn Thất Thuyết', 'B. Bảo Đại', 'C. Nguyễn Huệ', 'D. Hồ Chí Minh'], ans: 'A. Tôn Thất Thuyết' },
+            { type: 'mc', q: 'Câu 6: Đâu là điều kiện thuận lợi để Duyên hải miền Trung phát triển hoạt động làm muối?', options: ['A. Nhiều bãi tắm, phong cảnh đẹp', 'B. Nước biển mặn, nhiều nắng', 'C. Nhiều đầm phá', 'D. Nhiều vịnh kín gió, bãi biển rộng'], ans: 'B. Nước biển mặn, nhiều nắng' },
+            { type: 'mc', q: 'Câu 7: Đâu là đặc điểm nổi bật về địa hình của vùng Tây Nguyên?', options: ['A. Có các cao nguyên xếp tầng', 'B. Cao ở phía tây và thấp dần ở phía đông', 'C. Có nhiều dãy núi cao', 'D. Thấp và bằng phẳng'], ans: 'A. Có các cao nguyên xếp tầng' },
+            { type: 'mc', q: 'Câu 8: Loại đất chủ yếu ở vùng Tây Nguyên là gì?', options: ['A. Đất phù sa', 'B. Đất badan', 'C. Đất đỏ vàng', 'D. Đất phèn'], ans: 'B. Đất badan' },
+            { type: 'mc', q: 'Câu 9: Đối với các dân tộc Tây Nguyên, cồng chiêng có vai trò rất quan trọng. Loại nhạc cụ này dùng để làm gì?', options: ['A. Được sử dụng để thúc giục người dân lao động.', 'B. Được sử dụng trong các hoạt động nghi lễ, vui chơi, giải trí, đón tiếp khách.', 'C. Chỉ được sử dụng trong các nghi lễ tổ chức vào mùa đông.', 'D. Chỉ được sử dụng bởi các già làng, trong các dịp tiếp đón khách quý.'], ans: 'B. Được sử dụng trong các hoạt động nghi lễ, vui chơi, giải trí, đón tiếp khách.' },
+            { type: 'mc', q: 'Câu 10: Lễ hội nào không phải của Tây Nguyên?', options: ['A. Lễ hội Đua voi', 'B. Lễ Rước cá Ông', 'C. Lễ Tạ ơn cha mẹ', 'D. Lễ Mừng lúa mới'], ans: 'B. Lễ Rước cá Ông' },
+            { type: 'mc', q: 'Câu 11: Đặc điểm địa hình vùng Nam Bộ là gì?', options: ['A. Chủ yếu là núi cao, sườn dốc', 'B. Chủ yếu là đồi núi, tương đối gập ghềnh, khó di chuyển', 'C. Chủ yếu là đồng bằng, cao, tương đối bằng phẳng', 'D. Chủ yếu là đồng bằng, thấp, tương đối bằng phẳng'], ans: 'D. Chủ yếu là đồng bằng, thấp, tương đối bằng phẳng' },
+            { type: 'mc', q: 'Câu 12: Ở đồng bằng Nam Bộ có nhiều những loại đất nào?', options: ['A. Đất mặn, đất chua', 'B. Đất mặn, đất phù sa', 'C. Đất phù sa, đất chua', 'D. Đất phù sa, đất mặn, đất chua'], ans: 'D. Đất phù sa, đất mặn, đất chua' },
+            { type: 'mc', q: 'Câu 13: Ngành công nghiệp nào của Nam Bộ do nông nghiệp cung cấp nguyên liệu?', options: ['A. Sản xuất điện', 'B. Cao su, chế biến lương thực thực phẩm', 'C. Cao su, sản xuất điện', 'D. Chế biến lương thực, thực phẩm'], ans: 'B. Cao su, chế biến lương thực thực phẩm' },
+            { type: 'mc', q: 'Câu 14: Đồng bằng Nam bộ trở thành vựa lúa lớn là do:', options: ['A. Đất đai màu mỡ', 'B. Khí hậu nóng ẩm', 'C. Người dân cần cù', 'D. Tất cả các ý trên'], ans: 'D. Tất cả các ý trên' },
+            
+            // ĐÚNG SAI (8 CÂU)
+            { type: 'tf', q: 'Câu 15.1: Địa hình vùng Duyên hải miền Trung tương đối bằng phẳng.', ans: 'Sai' },
+            { type: 'tf', q: 'Câu 15.2: Vùng Duyên hải miền Trung có nhiều sông nhưng phần lớn là sông ngắn và dốc.', ans: 'Đúng' },
+            { type: 'tf', q: 'Câu 15.3: Vùng Duyên hải miền Trung có khí hậu nhiệt đới gió mùa với mùa đông lạnh nhất cả nước.', ans: 'Sai' },
+            { type: 'tf', q: 'Câu 15.4: Vùng Duyên hải miền Trung có đường bờ biển dài và vùng biển rộng mang lại nhiều giá trị kinh tế.', ans: 'Đúng' },
+            { type: 'tf', q: 'Câu 16.1: Đồng bằng Nam Bộ nằm ở phía bắc nước ta.', ans: 'Sai' },
+            { type: 'tf', q: 'Câu 16.2: Đồng bằng có diện tích lớn nhất là đồng bằng Nam Bộ.', ans: 'Đúng' },
+            { type: 'tf', q: 'Câu 16.3: Đồng bằng Nam Bộ có mạng lưới sông ngòi, kênh rạch chằng chịt.', ans: 'Đúng' },
+            { type: 'tf', q: 'Câu 16.4: Do đắp đê nên đồng bằng Nam Bộ được bồi đắp phù sa hàng năm.', ans: 'Sai' },
+
+            // ĐIỀN TỪ (10 CÂU)
+            { type: 'fill', q: 'Câu 17.1: Vùng Tây Nguyên có nhiệt độ ..., trung bình trên 20°C.', ans: 'cao quanh năm' },
+            { type: 'fill', q: 'Câu 17.2: Khí hậu của vùng Tây Nguyên có ... rõ rệt.', ans: 'hai mùa' },
+            { type: 'fill', q: 'Câu 17.3: Lượng mưa trong năm ở Tây Nguyên ... vào mùa mưa.', ans: 'tập trung chủ yếu' },
+            { type: 'fill', q: 'Câu 17.4: Mùa khô ở Tây Nguyên xảy ra tình trạng ... nghiêm trọng.', ans: 'thiếu nước' },
+            { type: 'fill', q: 'Câu 18.1: Nhà Rông là nét văn hoá truyền thống của dân tộc ... ở vùng Tây Nguyên.', ans: 'Ba Na' },
+            { type: 'fill', q: 'Câu 18.2: Nhà Rông có phần mái nhà ...', ans: 'cao' },
+            { type: 'fill', q: 'Câu 18.3: Nhà Rông là nơi ...', ans: 'sinh hoạt cộng đồng' },
+            { type: 'fill', q: 'Câu 18.4: Người dân chủ yếu sử dụng những vật liệu như: ... để xây dựng nhà Rông.', ans: 'gỗ, mây, tre, nứa, lá' },
+            { type: 'fill', q: 'Câu 19.1: Đồng bằng Nam Bộ do phù sa của hai hệ thống sông ... ', ans: 'Mê Công' },
+            { type: 'fill', q: 'Câu 19.2: và sông ... bồi đắp nên.', ans: 'Đồng Nai' },
+            { type: 'fill', q: 'Câu 19.3: Đoạn ... sông Mê Công chảy qua đất Việt Nam', ans: 'hạ lưu' },
+            { type: 'fill', q: 'Câu 19.4: và chia thành  ...  nhánh.', ans: 'hai' },
+            { type: 'fill', q: 'Câu 19.5: Sông Mê Công đổ ra biển bằng ... cửa nên có tên là sông Cửu Long.', ans: 'chín' },
+
+            // TRẮC NGHIỆM (Chuyển từ câu Nối - 4 CÂU)
+            { type: 'mc', q: 'Câu 20.1: Sự kiện giành chính quyền ở Huế diễn ra vào thời gian nào?', options: ['A. Ngày 05- 07- 1885', 'B. Ngày 23 - 8 - 1945', 'C. Năm 1955', 'D. Giai đoạn: 1912 - 1935'], ans: 'B. Ngày 23 - 8 - 1945' },
+            { type: 'mc', q: 'Câu 20.2: Cuộc phản công quân Pháp ở kinh thành Huế diễn ra vào thời gian nào?', options: ['A. Ngày 05- 07- 1885', 'B. Ngày 23 - 8 - 1945', 'C. Năm 1955', 'D. Giai đoạn: 1912 - 1935'], ans: 'A. Ngày 05- 07- 1885' },
+            { type: 'mc', q: 'Câu 20.3: Đinh Núp được Bác Hồ phong tặng danh hiệu Anh hùng Lực lượng vũ trang nhân dân vào mốc thời gian nào?', options: ['A. Ngày 05- 07- 1885', 'B. Ngày 23 - 8 - 1945', 'C. Năm 1955', 'D. Giai đoạn: 1912 - 1935'], ans: 'C. Năm 1955' },
+            { type: 'mc', q: 'Câu 20.4: Cuộc khởi nghĩa chống thực dân Pháp do N’Trang Lơng lãnh đạo diễn ra vào thời gian nào?', options: ['A. Ngày 05- 07- 1885', 'B. Ngày 23 - 8 - 1945', 'C. Năm 1955', 'D. Giai đoạn: 1912 - 1935'], ans: 'D. Giai đoạn: 1912 - 1935' }
+        ];
+
+        const flashcardData = [
+            { front: 'Nêu một số biện pháp phòng, chống thiên tai ở vùng Duyên hải miền Trung?', back: 'Đẩy mạnh việc trồng và bảo vệ rừng; Dự báo thiên tai kịp thời; Xây dựng và hoàn thiện hệ thống thủy lợi.' },
+            { front: 'Tại sao Cố đô Huế là nơi thu hút nhiều khách du lịch?', back: 'Cố đô Huế có cảnh quan thiên nhiên đẹp, có nhiều công trình kiến trúc cổ kính. Cố đô Huế chứa đựng nhiều giá trị lich sử, văn hoá đặc sắc. Vì thế nơi đây thu hút được đông đảo du khách trong và ngoài nước đến tham quan, tìm hiểu.' },
+            { front: 'Truyền thống yêu nước và cách mạng của đồng bào vùng Tây Nguyên có điểm gì nổi bật?', back: 'Tây Nguyên là vùng đất giàu truyền thống yêu nước, chống giặc ngoại xâm. Khi thực dân Pháp xâm lược, đồng bào nơi đây đã anh dũng đứng lên chiến đấu, tiêu biểu là các cuộc đấu tranh dưới sự lãnh đạo của N‘Trang Lơng, Đinh Núp,…' },
+            { front: 'Nêu dẫn chứng cho thấy đồng bằng Nam Bộ có ngành công nghiệp phát triển nhất nước ta.', back: 'Có nguồn nguyên liệu và lao động dồi dào, có nhiều nhà máy; Hằng năm, đồng bằng Nam Bộ tạo ra được hơn một nửa giá trị sản xuất công nghiệp của cả nước; Các ngành công nghiệp nổi tiếng là: khai thác dầu khí, sản xuất điện, điện tử- tin học, hóa chất, dệt, may chế biến lương thực thực phẩm…. ' },
+            { front: 'Em hãy nêu vai trò của tài nguyên rừng và các biện pháp giúp bảo vệ rừng ở vùng Tây Nguyên?', back: 'Vai trò: Giúp giảm lũ lụt vào mùa mưa và giảm khô hạn vào mùa khô; Cung cấp nhiều sản vật có giá trị như gỗ dược liệu, thực phẩm,…; Góp phần phát triển du lịch.; Biện pháp: Thành lập các khu bảo tồn thiên nhiên; Trồng rừng; Tuyên truyền và vận động người dân cùng tham gia bảo vệ rừng; Phục hồi rừng.' }
+        ];
+
+        // ==========================================
+        // 2. BIẾN TRẠNG THÁI (STATE)
+        // ==========================================
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let hasAnswered = false;
+        
+        let currentFcIndex = 0;
+
+        // ==========================================
+        // 3. LOGIC GIAO DIỆN VÀ GAMEPLAY
+        // ==========================================
+
+        // Khởi động Game
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            document.getElementById('total-questions').innerText = quizData.length;
+            document.getElementById('fc-total').innerText = flashcardData.length;
+            
+            // Xáo trộn nhẹ danh sách câu hỏi nếu muốn (ở đây giữ nguyên theo thứ tự đề bài)
+            renderQuestion();
+            renderFlashcard();
+        }
+
+        // Chuyển Tab
+        function switchTab(tab) {
+            const quizBtn = document.getElementById('tab-quiz');
+            const fcBtn = document.getElementById('tab-flashcard');
+            const quizContent = document.getElementById('quiz-content');
+            const fcContent = document.getElementById('flashcard-content');
+            const scoreDisplay = document.getElementById('score-display');
+
+            if (tab === 'quiz') {
+                // UI Tab
+                quizBtn.className = "flex-1 sm:flex-none px-6 py-2 rounded-full font-bold text-sm transition-colors bg-white text-teal-600 shadow-sm";
+                fcBtn.className = "flex-1 sm:flex-none px-6 py-2 rounded-full font-bold text-sm transition-colors text-teal-100 hover:text-white";
+                // Show/Hide Content
+                quizContent.classList.remove('hidden');
+                fcContent.classList.add('hidden');
+                scoreDisplay.style.visibility = 'visible';
+            } else {
+                fcBtn.className = "flex-1 sm:flex-none px-6 py-2 rounded-full font-bold text-sm transition-colors bg-white text-teal-600 shadow-sm";
+                quizBtn.className = "flex-1 sm:flex-none px-6 py-2 rounded-full font-bold text-sm transition-colors text-teal-100 hover:text-white";
+                
+                quizContent.classList.add('hidden');
+                fcContent.classList.remove('hidden');
+                scoreDisplay.style.visibility = 'hidden';
+                
+                // Reset lật thẻ khi chuyển tab
+                document.querySelector('.flashcard-container').classList.remove('flipped');
+            }
+        }
+
+        // --- PHẦN LÀM BÀI (QUIZ) ---
+        function renderQuestion() {
+            hasAnswered = false;
+            const data = quizData[currentQuestionIndex];
+            
+            // Cập nhật thông tin Header
+            document.getElementById('question-number').innerText = currentQuestionIndex + 1;
+            const progress = ((currentQuestionIndex) / quizData.length) * 100;
+            document.getElementById('progress-bar').style.width = `${progress}%`;
+            
+            // Đặt loại câu hỏi
+            const typeLabel = document.getElementById('question-type-label');
+            if(data.type === 'mc') { typeLabel.innerText = "Trắc nghiệm"; typeLabel.className = "bg-purple-100 text-purple-600 px-3 py-1 rounded-full text-xs font-bold uppercase"; }
+            else if(data.type === 'tf') { typeLabel.innerText = "Đúng / Sai"; typeLabel.className = "bg-blue-100 text-blue-600 px-3 py-1 rounded-full text-xs font-bold uppercase"; }
+            else { typeLabel.innerText = "Điền từ"; typeLabel.className = "bg-orange-100 text-orange-600 px-3 py-1 rounded-full text-xs font-bold uppercase"; }
+
+            // Nếu là câu điền từ, format lại câu hỏi để hiển thị rõ chỗ trống
+            let displayQ = data.q;
+            if(data.type === 'fill') {
+                displayQ = displayQ.replace('...', '<span class="text-orange-500 font-extrabold border-b-2 border-orange-500 px-2">...</span>');
+            }
+            document.getElementById('question-text').innerHTML = displayQ;
+            
+            const container = document.getElementById('answers-container');
+            container.innerHTML = ''; // Clear cũ
+
+            // Reset UI components
+            const feedback = document.getElementById('feedback-container');
+            feedback.classList.add('hidden');
+            feedback.className = 'hidden text-center mt-6 p-4 rounded-2xl font-bold text-xl'; // reset color
+            document.getElementById('next-btn').classList.add('hidden');
+
+            // Render dựa trên Type
+            if (data.type === 'mc' || data.type === 'tf') {
+                const options = data.type === 'mc' ? data.options : ['Đúng', 'Sai'];
+                options.forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.className = "ans-btn btn-bounce bg-white border-2 border-slate-200 text-slate-700 text-left px-6 py-4 rounded-2xl font-semibold text-lg hover:border-teal-400 hover:bg-teal-50 transition-all shadow-sm";
+                    btn.innerText = opt;
+                    btn.onclick = () => checkAnswer(opt, btn);
+                    container.appendChild(btn);
+                });
+            } else if (data.type === 'fill') {
+                container.innerHTML = `
+                    <div class="flex flex-col sm:flex-row gap-3 items-center justify-center">
+                        <input type="text" id="fill-input" placeholder="Nhập đáp án của em..." class="w-full sm:w-2/3 px-6 py-4 rounded-2xl border-2 border-slate-300 text-lg font-bold focus:border-orange-400 focus:outline-none text-center shadow-inner" autocomplete="off">
+                        <button onclick="checkFillAnswer()" class="w-full sm:w-auto btn-bounce bg-orange-400 hover:bg-orange-500 text-white font-bold py-4 px-8 rounded-2xl shadow-md whitespace-nowrap">
+                            <i class="fa-solid fa-check mr-1"></i> Kiểm tra
+                        </button>
+                    </div>
+                `;
+                // Cho phép ấn Enter để submit
+                document.getElementById('fill-input').addEventListener('keypress', function (e) {
+                    if (e.key === 'Enter') checkFillAnswer();
+                });
+                setTimeout(() => document.getElementById('fill-input').focus(), 100);
+            }
+        }
+
+        function checkAnswer(selectedOpt, btnElement) {
+            if (hasAnswered) return;
+            hasAnswered = true;
+            
+            const data = quizData[currentQuestionIndex];
+            const isCorrect = selectedOpt === data.ans;
+            
+            showFeedback(isCorrect, data.ans);
+
+            // Vô hiệu hoá tất cả nút & tô màu
+            const buttons = document.querySelectorAll('.ans-btn');
+            buttons.forEach(btn => {
+                btn.disabled = true;
+                btn.classList.remove('hover:border-teal-400', 'hover:bg-teal-50');
+                
+                if (btn.innerText === data.ans) {
+                    btn.classList.add('bg-green-500', 'text-white', 'border-green-600', 'shadow-md');
+                } else if (btn === btnElement && !isCorrect) {
+                    btn.classList.add('bg-red-400', 'text-white', 'border-red-500');
+                } else {
+                    btn.classList.add('opacity-50');
+                }
+            });
+        }
+
+        function checkFillAnswer() {
+            if (hasAnswered) return;
+            
+            const inputEl = document.getElementById('fill-input');
+            const userAnswer = inputEl.value.trim().toLowerCase();
+            
+            if(userAnswer === '') return; // Không nhập gì thì không xử lý
+            
+            hasAnswered = true;
+            inputEl.disabled = true;
+
+            const data = quizData[currentQuestionIndex];
+            const correctAnswer = data.ans.trim().toLowerCase();
+            
+            // Chấm điểm không phân biệt hoa thường và khoảng trắng thừa
+            const isCorrect = userAnswer === correctAnswer;
+            
+            showFeedback(isCorrect, data.ans);
+
+            if(isCorrect) {
+                inputEl.classList.add('bg-green-100', 'border-green-500', 'text-green-700');
+            } else {
+                inputEl.classList.add('bg-red-100', 'border-red-500', 'text-red-700', 'line-through');
+            }
+        }
+
+        function showFeedback(isCorrect, correctText) {
+            const feedback = document.getElementById('feedback-container');
+            feedback.classList.remove('hidden');
+            
+            if (isCorrect) {
+                score++;
+                document.getElementById('current-score').innerText = score;
+                // Hiệu ứng ăn điểm
+                document.getElementById('score-display').classList.add('bg-yellow-100', 'scale-110');
+                setTimeout(() => document.getElementById('score-display').classList.remove('bg-yellow-100', 'scale-110'), 300);
+
+                feedback.classList.add('bg-green-100', 'text-green-700', 'border-2', 'border-green-300');
+                feedback.innerHTML = `<i class="fa-solid fa-circle-check text-2xl mr-2"></i> Xuất sắc! Đáp án chính xác.`;
+            } else {
+                // Rung màn hình nhẹ
+                document.getElementById('quiz-content').classList.add('shake-animation');
+                setTimeout(() => document.getElementById('quiz-content').classList.remove('shake-animation'), 400);
+
+                feedback.classList.add('bg-red-100', 'text-red-700', 'border-2', 'border-red-300');
+                feedback.innerHTML = `<i class="fa-solid fa-circle-xmark text-2xl mr-2"></i> Tiếc quá! Đáp án đúng là: <br><span class="text-slate-800 bg-white px-3 py-1 rounded mt-2 inline-block shadow-sm">"${correctText}"</span>`;
+            }
+
+            document.getElementById('next-btn').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                renderQuestion();
+            } else {
+                endGame();
+            }
+        }
+
+        // --- PHẦN THẺ GHI NHỚ (FLASHCARD) ---
+        function renderFlashcard() {
+            const data = flashcardData[currentFcIndex];
+            document.getElementById('fc-current').innerText = currentFcIndex + 1;
+            document.getElementById('fc-front-text').innerText = data.front;
+            document.getElementById('fc-back-text').innerText = data.back;
+            
+            // Úp thẻ lại khi chuyển
+            const card = document.querySelector('.flashcard-container');
+            if(card.classList.contains('flipped')) {
+                card.classList.remove('flipped');
+            }
+        }
+
+        function nextFlashcard() {
+            currentFcIndex = (currentFcIndex + 1) % flashcardData.length;
+            renderFlashcard();
+        }
+
+        function prevFlashcard() {
+            currentFcIndex = (currentFcIndex - 1 + flashcardData.length) % flashcardData.length;
+            renderFlashcard();
+        }
+
+        // --- KẾT THÚC GAME ---
+        function endGame() {
+            document.getElementById('game-screen').classList.add('hidden');
+            const resultScreen = document.getElementById('result-screen');
+            resultScreen.classList.remove('hidden');
+            
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('final-total').innerText = quizData.length;
+
+            fireConfetti();
+        }
+
+        // Hiệu ứng pháo giấy
+        function fireConfetti() {
+            var duration = 3 * 1000;
+            var animationEnd = Date.now() + duration;
+            var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 100 };
+
+            function randomInRange(min, max) {
+                return Math.random() * (max - min) + min;
+            }
+
+            var interval = setInterval(function() {
+                var timeLeft = animationEnd - Date.now();
+
+                if (timeLeft <= 0) {
+                    return clearInterval(interval);
+                }
+
+                var particleCount = 50 * (timeLeft / duration);
+                
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+            }, 250);
+        }
+
+    </script>
+</body>
+</html>
